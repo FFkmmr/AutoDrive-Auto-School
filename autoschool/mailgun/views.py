@@ -6,7 +6,11 @@ from django.views.decorators.http import require_POST
 
 import requests
 
+import logging
+
 from .forms import FeedbackForm, BookingForm
+
+logger = logging.getLogger(__name__)
 
 
 def _send_mailgun(subject: str, text: str, reply_to: str | None = None) -> tuple[bool, str]:
@@ -46,9 +50,11 @@ def _send_mailgun(subject: str, text: str, reply_to: str | None = None) -> tuple
 		resp = requests.post(url, auth=("api", api_key), data=data, timeout=10)
 		if 200 <= resp.status_code < 300:
 			return True, "Message sent successfully."
-		return False, f"Mailgun error {resp.status_code}: {resp.text}"
+		logger.error("Mailgun error %s: %s", resp.status_code, resp.text)
+		return False, "Mailgun error"
 	except requests.RequestException as exc:
-		return False, f"Request failed: {exc}"
+		logger.error("Mailgun request failed: %s", exc)
+		return False, "Request failed"
 
 
 def _send_via_mailgun(email: str, message: str) -> tuple[bool, str]:
@@ -74,7 +80,8 @@ def send_feedback(request):
 	if ok:
 		messages.success(request, "Ваше сообщение отправлено!")
 	else:
-		messages.error(request, f"Не удалось отправить сообщение: {detail}")
+		logger.warning("Feedback not sent: %s", detail)
+		messages.error(request, "Не удалось отправить сообщение. Попробуйте позже или позвоните нам.")
 
 	return redirect(request.META.get("HTTP_REFERER", reverse("home")))
 
@@ -115,6 +122,7 @@ def send_booking(request):
 	if ok:
 		messages.success(request, "Заявка отправлена. Мы свяжемся с вами!")
 	else:
-		messages.error(request, f"Не удалось отправить заявку: {detail}")
+		logger.warning("Booking not sent: %s", detail)
+		messages.error(request, "Не удалось отправить заявку. Попробуйте позже или позвоните нам.")
 
 	return redirect(request.META.get("HTTP_REFERER", reverse("booking")))

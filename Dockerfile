@@ -14,4 +14,4 @@ COPY . .
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "python -m django collectstatic --noinput && gunicorn autoschool.autoschool.wsgi --bind 0.0.0.0:${PORT:-8000} --workers 2"]
+CMD ["sh", "-c", "python -m django migrate --noinput && python -m django collectstatic --noinput && gunicorn autoschool.autoschool.wsgi --bind 0.0.0.0:${PORT:-8000} --workers 2"]
