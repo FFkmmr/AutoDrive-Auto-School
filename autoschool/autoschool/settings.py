@@ -38,6 +38,32 @@ ALLOWED_HOSTS = (
     ]
 )
 
+# Railway terminates TLS at its proxy and forwards plain HTTP; trust its header
+# so Django sees requests as HTTPS (otherwise CSRF origin checks fail with 403).
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+_csrf_origins_env = os.environ.get('CSRF_TRUSTED_ORIGINS', '')
+CSRF_TRUSTED_ORIGINS = (
+    [o.strip() for o in _csrf_origins_env.split(',') if o.strip()]
+    if _csrf_origins_env
+    else [
+        'https://*.up.railway.app',
+        'https://*.railway.app',
+        'https://autoschool-autodrive.academy',
+        'https://www.autoschool-autodrive.academy',
+    ]
+)
+
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', '1') == '1'
+    SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '3600'))
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    if SECRET_KEY == 'unsafe-fallback-secret-for-dev':
+        import warnings
+        warnings.warn('SECRET_KEY is not set: using the insecure fallback key. Set SECRET_KEY in the environment.')
+
 # Application definition
 
 INSTALLED_APPS = [
